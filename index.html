@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Граф аргументации: Политика США — Венесуэла</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1.6rem;
+            background: linear-gradient(90deg, #f59e0b, #ef4444);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+        .topic-box {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 10px;
+            padding: 12px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+        }
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+        }
+        .legend-line {
+            width: 30px;
+            height: 3px;
+            border-radius: 2px;
+        }
+        .pro { background: #f59e0b; }
+        .con { background: #3b82f6; }
+        .neutral { background: #8b5cf6; }
+        .attack { background: #ef4444; }
+        .support { background: #10b981; }
+
+        #graph-container {
+            background: rgba(255,255,255,0.03);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow: hidden;
+        }
+
+        svg {
+            display: block;
+        }
+
+        .node {
+            cursor: pointer;
+            transition: filter 0.2s;
+        }
+        .node:hover {
+            filter: brightness(1.3);
+        }
+        .node-label {
+            font-size: 9px;
+            fill: white;
+            pointer-events: none;
+            text-anchor: middle;
+            font-weight: bold;
+        }
+        .link {
+            fill: none;
+            stroke-opacity: 0.6;
+        }
+        .link-attack {
+            stroke: #ef4444;
+            stroke-dasharray: 5,3;
+        }
+        .link-support {
+            stroke: #10b981;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: rgba(30, 30, 50, 0.95);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            padding: 12px;
+            max-width: 320px;
+            font-size: 0.85rem;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+        .tooltip.visible {
+            opacity: 1;
+        }
+        .tooltip-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #fff;
+        }
+        .tooltip-type {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+        .stat-label {
+            font-size: 0.75rem;
+            color: #888;
+        }
+
+        .note {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(139, 92, 246, 0.1);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 10px;
+            font-size: 0.8rem;
+            color: #a0a0a0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌎 Граф аргументации: Политика США — Венесуэла</h1>
+        <p class="subtitle">Абстрактный фреймворк аргументации • 30 аргументов • Структура дебатов</p>
+
+        <div class="topic-box">
+            <strong>Тезис дебатов:</strong> «США должны проводить активную политику по смене режима Мадуро в Венесуэле»
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color pro"></div>
+                <span>Pro (за вмешательство)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color con"></div>
+                <span>Con (против)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color neutral"></div>
+                <span>Контекст/Нейтральный</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-line attack"></div>
+                <span>Атака</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-line support"></div>
+                <span>Поддержка</span>
+            </div>
+        </div>
+
+        <div id="graph-container"></div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" style="color:#f59e0b">12</div>
+                <div class="stat-label">Pro-аргументов</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" style="color:#3b82f6">12</div>
+                <div class="stat-label">Con-аргументов</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" style="color:#8b5cf6">6</div>
+                <div class="stat-label">Контекстных</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" style="color:#ef4444">30</div>
+                <div class="stat-label">Атак</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" style="color:#10b981">16</div>
+                <div class="stat-label">Поддержек</div>
+            </div>
+        </div>
+
+        <div class="note">
+            <strong>Примечание:</strong> Данный граф представляет структуру академических дебатов и не отражает позицию автора.
+            Аргументы собраны из публичных источников для демонстрации метода анализа аргументации.
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        // Данные графа аргументации
+        const nodes = [
+            // PRO arguments (за активную политику США)
+            { id: 1, label: "P1", type: "pro", text: "Мадуро — нелегитимный лидер, выборы 2018 и 2024 были сфальсифицированы" },
+            { id: 2, label: "P2", type: "pro", text: "Гуманитарный кризис: миллионы беженцев, голод, нехватка лекарств" },
+            { id: 3, label: "P3", type: "pro", text: "Режим нарушает права человека: политзаключённые, пытки" },
+            { id: 4, label: "P4", type: "pro", text: "Венесуэла стала плацдармом для России, Китая, Ирана в регионе" },
+            { id: 5, label: "P5", type: "pro", text: "Наркотрафик и коррупция режима угрожают безопасности США" },
+            { id: 6, label: "P6", type: "pro", text: "Демократическая оппозиция просит поддержки международного сообщества" },
+            { id: 7, label: "P7", type: "pro", text: "Санкции оказывают давление без военного вмешательства" },
+            { id: 8, label: "P8", type: "pro", text: "Стабильная Венесуэла снизит миграционное давление на соседей" },
+            { id: 9, label: "P9", type: "pro", text: "Нефтяные ресурсы Венесуэлы важны для энергобезопасности региона" },
+            { id: 10, label: "P10", type: "pro", text: "Международное признание Гуайдо показало консенсус против Мадуро" },
+            { id: 11, label: "P11", type: "pro", text: "Бездействие укрепляет авторитарные режимы в Латинской Америке" },
+            { id: 12, label: "P12", type: "pro", text: "Точечные санкции против элит эффективнее широких мер" },
+
+            // CON arguments (против вмешательства США)
+            { id: 13, label: "C1", type: "con", text: "Принцип невмешательства во внутренние дела суверенных государств" },
+            { id: 14, label: "C2", type: "con", text: "История интервенций США в Латинской Америке дискредитирует их" },
+            { id: 15, label: "C3", type: "con", text: "Санкции ухудшают положение простых граждан, не элит" },
+            { id: 16, label: "C4", type: "con", text: "Смена режима извне редко приводит к стабильной демократии" },
+            { id: 17, label: "C5", type: "con", text: "Мадуро сохраняет поддержку части населения и армии" },
+            { id: 18, label: "C6", type: "con", text: "Эскалация может привести к гражданской войне или интервенции" },
+            { id: 19, label: "C7", type: "con", text: "Оппозиция раздроблена и не имеет чёткого плана управления" },
+            { id: 20, label: "C8", type: "con", text: "Давление США консолидирует внутреннюю поддержку Мадуро" },
+            { id: 21, label: "C9", type: "con", text: "Переговоры и дипломатия эффективнее конфронтации" },
+            { id: 22, label: "C10", type: "con", text: "Нефтяные интересы США подрывают моральные аргументы" },
+            { id: 23, label: "C11", type: "con", text: "Признание Гуайдо провалилось, не привело к смене власти" },
+            { id: 24, label: "C12", type: "con", text: "Региональные игроки (Бразилия, Мексика) против интервенции" },
+
+            // NEUTRAL / CONTEXT arguments
+            { id: 25, label: "N1", type: "neutral", text: "Венесуэла обладает крупнейшими разведанными запасами нефти" },
+            { id: 26, label: "N2", type: "neutral", text: "7+ млн венесуэльцев покинули страну с 2015 года" },
+            { id: 27, label: "N3", type: "neutral", text: "Доктрина Монро vs современное международное право" },
+            { id: 28, label: "N4", type: "neutral", text: "Китай и Россия — крупнейшие кредиторы Венесуэлы" },
+            { id: 29, label: "N5", type: "neutral", text: "ОАГ и ООН разделены в оценке ситуации" },
+            { id: 30, label: "N6", type: "neutral", text: "Исход зависит от позиции венесуэльских военных" }
+        ];
+
+        // Связи: атаки и поддержки
+        const links = [
+            // Атаки CON → PRO
+            { source: 13, target: 1, type: "attack" },   // Суверенитет атакует нелегитимность
+            { source: 14, target: 3, type: "attack" },   // История интервенций атакует права человека
+            { source: 14, target: 11, type: "attack" },  // История атакует "бездействие укрепляет"
+            { source: 15, target: 7, type: "attack" },   // Вред санкций атакует эффективность санкций
+            { source: 15, target: 2, type: "attack" },   // Санкции ухудшают гумкризис
+            { source: 16, target: 8, type: "attack" },   // Смена режима не ведёт к стабильности
+            { source: 17, target: 1, type: "attack" },   // Поддержка Мадуро атакует нелегитимность
+            { source: 18, target: 8, type: "attack" },   // Эскалация атакует стабильность
+            { source: 19, target: 6, type: "attack" },   // Раздробленность оппозиции
+            { source: 20, target: 7, type: "attack" },   // Давление консолидирует Мадуро
+            { source: 21, target: 7, type: "attack" },   // Дипломатия лучше санкций
+            { source: 22, target: 3, type: "attack" },   // Нефтяные интересы подрывают мораль
+            { source: 22, target: 9, type: "attack" },   // Нефтяные интересы
+            { source: 23, target: 10, type: "attack" },  // Провал Гуайдо
+            { source: 24, target: 10, type: "attack" },  // Регион против
+
+            // Атаки PRO → CON (контраргументы)
+            { source: 1, target: 13, type: "attack" },   // Нелегитимность отменяет суверенитет
+            { source: 3, target: 13, type: "attack" },   // Права человека выше суверенитета
+            { source: 2, target: 21, type: "attack" },   // Кризис требует действий, не переговоров
+            { source: 6, target: 13, type: "attack" },   // Оппозиция просит помощи
+            { source: 12, target: 15, type: "attack" },  // Точечные санкции не вредят народу
+            { source: 10, target: 24, type: "attack" },  // Международный консенсус
+            { source: 4, target: 21, type: "attack" },   // Геополитика требует действий
+            { source: 11, target: 21, type: "attack" },  // Бездействие хуже
+            { source: 7, target: 18, type: "attack" },   // Санкции — не интервенция
+
+            // Внутренние поддержки CON
+            { source: 14, target: 20, type: "support" }, // История усиливает "консолидацию"
+            { source: 16, target: 18, type: "support" }, // Нестабильность → эскалация
+            { source: 19, target: 16, type: "support" }, // Раздробленность → нестабильность
+            { source: 23, target: 19, type: "support" }, // Провал → раздробленность
+
+            // Внутренние поддержки PRO
+            { source: 1, target: 6, type: "support" },   // Нелегитимность → поддержка оппозиции
+            { source: 2, target: 3, type: "support" },   // Кризис ← права человека
+            { source: 3, target: 2, type: "support" },   // Права человека → кризис
+            { source: 4, target: 5, type: "support" },   // Геополитика + безопасность
+            { source: 5, target: 4, type: "support" },   // Безопасность + геополитика
+            { source: 8, target: 2, type: "support" },   // Стабильность решит кризис
+
+            // Нейтральные связи
+            { source: 25, target: 9, type: "support" },  // Нефть → энергобезопасность
+            { source: 25, target: 22, type: "support" }, // Нефть → нефтяные интересы
+            { source: 26, target: 2, type: "support" },  // Миграция → кризис
+            { source: 26, target: 8, type: "support" },  // Миграция → стабильность нужна
+            { source: 27, target: 13, type: "support" }, // Межд. право → суверенитет
+            { source: 27, target: 14, type: "support" }, // Доктрина Монро → история
+            { source: 28, target: 4, type: "support" },  // Кредиторы → геополитика
+            { source: 29, target: 24, type: "support" }, // ОАГ/ООН разделены
+            { source: 30, target: 17, type: "support" }, // Военные → поддержка Мадуро
+            { source: 30, target: 16, type: "support" }, // Военные → исход смены режима
+
+            // Дополнительные атаки
+            { source: 17, target: 6, type: "attack" },   // Поддержка Мадуро vs оппозиция
+            { source: 28, target: 7, type: "attack" },   // Китай/Россия обходят санкции
+        ];
+
+        // Размеры
+        const width = 1200;
+        const height = 700;
+
+        // Создание SVG
+        const svg = d3.select("#graph-container")
+            .append("svg")
+            .attr("width", "100%")
+            .attr("height", height)
+            .attr("viewBox", `0 0 ${width} ${height}`);
+
+        // Определение маркеров для стрелок
+        const defs = svg.append("defs");
+
+        defs.append("marker")
+            .attr("id", "arrow-attack")
+            .attr("viewBox", "0 -5 10 10")
+            .attr("refX", 22)
+            .attr("refY", 0)
+            .attr("markerWidth", 6)
+            .attr("markerHeight", 6)
+            .attr("orient", "auto")
+            .append("path")
+            .attr("d", "M0,-5L10,0L0,5")
+            .attr("fill", "#ef4444");
+
+        defs.append("marker")
+            .attr("id", "arrow-support")
+            .attr("viewBox", "0 -5 10 10")
+            .attr("refX", 22)
+            .attr("refY", 0)
+            .attr("markerWidth", 6)
+            .attr("markerHeight", 6)
+            .attr("orient", "auto")
+            .append("path")
+            .attr("d", "M0,-5L10,0L0,5")
+            .attr("fill", "#10b981");
+
+        // Симуляция силы
+        const simulation = d3.forceSimulation(nodes)
+            .force("link", d3.forceLink(links).id(d => d.id).distance(90))
+            .force("charge", d3.forceManyBody().strength(-350))
+            .force("center", d3.forceCenter(width / 2, height / 2))
+            .force("collision", d3.forceCollide().radius(28))
+            .force("x", d3.forceX().strength(0.05).x(d => {
+                if (d.type === "pro") return width * 0.25;
+                if (d.type === "con") return width * 0.75;
+                return width * 0.5;
+            }))
+            .force("y", d3.forceY().strength(0.05).y(height / 2));
+
+        // Рисуем связи
+        const link = svg.append("g")
+            .selectAll("path")
+            .data(links)
+            .enter()
+            .append("path")
+            .attr("class", d => `link link-${d.type}`)
+            .attr("stroke-width", 2)
+            .attr("marker-end", d => `url(#arrow-${d.type})`);
+
+        // Рисуем узлы
+        const node = svg.append("g")
+            .selectAll("g")
+            .data(nodes)
+            .enter()
+            .append("g")
+            .attr("class", "node")
+            .call(d3.drag()
+                .on("start", dragstarted)
+                .on("drag", dragged)
+                .on("end", dragended));
+
+        // Цвета узлов
+        const colorMap = {
+            pro: "#f59e0b",
+            con: "#3b82f6",
+            neutral: "#8b5cf6"
+        };
+
+        node.append("circle")
+            .attr("r", 20)
+            .attr("fill", d => colorMap[d.type])
+            .attr("stroke", "#fff")
+            .attr("stroke-width", 2);
+
+        node.append("text")
+            .attr("class", "node-label")
+            .attr("dy", 4)
+            .text(d => d.label);
+
+        // Tooltip
+        const tooltip = d3.select("#tooltip");
+
+        node.on("mouseover", function(event, d) {
+            const typeLabels = {
+                pro: "За вмешательство",
+                con: "Против вмешательства",
+                neutral: "Контекст"
+            };
+            tooltip
+                .html(`
+                    <div class="tooltip-title">${d.label}</div>
+                    <span class="tooltip-type" style="background:${colorMap[d.type]}">${typeLabels[d.type]}</span>
+                    <div>${d.text}</div>
+                `)
+                .style("left", (event.pageX + 15) + "px")
+                .style("top", (event.pageY - 10) + "px")
+                .classed("visible", true);
+        })
+        .on("mouseout", function() {
+            tooltip.classed("visible", false);
+        });
+
+        // Обновление позиций
+        simulation.on("tick", () => {
+            link.attr("d", d => {
+                const dx = d.target.x - d.source.x;
+                const dy = d.target.y - d.source.y;
+                const dr = Math.sqrt(dx * dx + dy * dy) * 1.5;
+                return `M${d.source.x},${d.source.y}A${dr},${dr} 0 0,1 ${d.target.x},${d.target.y}`;
+            });
+
+            node.attr("transform", d => {
+                d.x = Math.max(25, Math.min(width - 25, d.x));
+                d.y = Math.max(25, Math.min(height - 25, d.y));
+                return `translate(${d.x},${d.y})`;
+            });
+        });
+
+        // Функции перетаскивания
+        function dragstarted(event, d) {
+            if (!event.active) simulation.alphaTarget(0.3).restart();
+            d.fx = d.x;
+            d.fy = d.y;
+        }
+
+        function dragged(event, d) {
+            d.fx = event.x;
+            d.fy = event.y;
+        }
+
+        function dragended(event, d) {
+            if (!event.active) simulation.alphaTarget(0);
+            d.fx = null;
+            d.fy = null;
+        }
+    </script>
+</body>
+</html>
